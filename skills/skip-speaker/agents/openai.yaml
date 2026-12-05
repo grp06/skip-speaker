@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skip Speaker"
+  short_description: "Cut one voice from a podcast or recording"
+  default_prompt: "Use $skip-speaker to remove the person speaking in my selected clip from the whole recording."

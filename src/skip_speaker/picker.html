@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a voice · Skip Speaker</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color: #142424; background: #f5f6f3; font: 16px/1.5 system-ui, sans-serif }
+  body { margin: 0 auto; max-width: 720px; padding: clamp(18px, 5vw, 48px) 20px }
+  header, .row, .controls, button { display: flex; align-items: center; gap: 10px }
+  header, .row { justify-content: space-between }
+  header { margin-bottom: 38px }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 740; letter-spacing: -.03em }
+  .brand svg { padding: 6px; border-radius: 9px; background: #153a34; color: #aef6c8 }
+  small, .muted { color: #516460 }
+  small { font-size: .82rem }
+  h1 { font-size: clamp(1.75rem, 5vw, 2.45rem); line-height: 1.15; letter-spacing: -.045em; margin: 0 0 12px }
+  p { margin: 0 0 24px }
+  .card { background: #fff; border: 1px solid #d7ded8; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 22px #20382b08 }
+  .player, .selection, footer { padding: clamp(16px, 4vw, 26px) }
+  .player { background: #163631; color: #fff; --mint: #aff4cd }
+  .file { font-size: .91rem; font-weight: 600; overflow-wrap: anywhere; margin-bottom: 14px }
+  button, input { font: inherit }
+  button { justify-content: center; min-height: 42px; font-size: .92rem; font-weight: 620; color: inherit; background: transparent; border: 1px solid #cdd7d1; border-radius: 9px; padding: 8px 14px; cursor: pointer }
+  button:disabled { opacity: .5; cursor: default }
+  button:enabled:hover { background-color: #859c9224 }
+  :focus-visible { outline: 3px solid #2597ed; outline-offset: 2px }
+  .player button { border-color: #628078 }
+  #play, #play:hover { background: var(--mint); color: #122923; width: 84px; border: 0 }
+  .controls { margin-top: 12px; flex-wrap: wrap; gap: 7px }
+  #next { margin-left: auto; color: var(--mint) }
+  .time { font: .875rem ui-monospace, monospace; font-variant-numeric: tabular-nums }
+  .track { position: relative; height: 38px; display: grid; align-items: center }
+  .track::before, #band { position: absolute; height: 8px; border-radius: 4px; content: ''; pointer-events: none }
+  .track::before { background: #526f68; width: 100% }
+  #band { background: var(--mint); min-width: 3px }
+  #seek { appearance: none; background: transparent; cursor: pointer; position: relative; margin: 0; width: 100%; height: 34px; accent-color: white }
+  #seek::-webkit-slider-thumb { appearance: none; width: 15px; height: 24px; background: white; border-radius: 5px; box-shadow: 0 0 0 2px #183f36 }
+  #seek::-moz-range-thumb { width: 15px; height: 24px; background: white; border-radius: 5px; border: 2px solid #183f36 }
+  #seek::-moz-range-track { background: transparent }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 17px 0 }
+  label { font-size: .87rem; font-weight: 620 }
+  input[type=text] { display: block; width: 100%; color: inherit; padding: 10px 12px; margin-top: 5px; border-radius: 8px; border: 1px solid #b2c2b9; font: 1.05rem ui-monospace, monospace }
+  .mark { font-size: .82rem; padding: 0; color: #17644f; border: none; min-height: 34px; text-decoration: underline; text-underline-offset: 3px }
+  #length { background: #dff7e9; color: #174f3d; border-radius: 18px; padding: 3px 10px; font-size: .85rem; font-weight: 620 }
+  #error { color: #a12424; margin: 12px 0 0 }
+  footer { border-top: 1px solid #e0e6e1; display: flex; justify-content: space-between; gap: 12px; align-items: center }
+  #confirm { background: #12634e; border-color: transparent; color: white; padding: 11px 20px }
+  #confirm:enabled:hover { background: #094939 }
+  #cancel { border-color: transparent }
+  .note { margin-top: 18px; text-align: center; font-size: .87rem }
+  [hidden] { display: none }
+  @media (max-width: 500px) {
+    #next { margin: 4px 0 0; width: 100% }
+    .fields { gap: 10px }
+    .controls button { flex-grow: 1 }
+    header { margin-bottom: 24px }
+  }
+</style>
+<header>
+  <span class="brand"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Skip Speaker</span>
+  <small>Local preview</small>
+</header>
+<main id="editor" data-duration="@DURATION@">
+  <h1>Which voice should we remove?</h1>
+  <p class="muted">Find about 10 seconds where only that person speaks. We’ll use this clip to find their other turns throughout the recording.</p>
+  <div class="card">
+    <section class="player" aria-label="Recording">
+      <div class="file">@NAME@</div>
+      <audio id="audio" src="audio" preload="metadata"></audio>
+      <div class="row time"><output id="now" aria-live="off">0:00</output><span id="total"></span></div>
+      <div class="track"><div id="band"></div><input id="seek" type="range" aria-label="Seek in recording" min="0" step=".01" value="0"></div>
+      <div class="controls">
+        <button id="play">Play</button>
+        <button id="back" aria-label="Back 10 seconds">−10 s</button>
+        <button id="forward" aria-label="Forward 10 seconds">+10 s</button>
+        <button id="next">Select 10 s from here</button>
+      </div>
+    </section>
+    <section class="selection" aria-label="Voice sample">
+      <div class="row"><strong>Voice sample</strong><output id="length"></output></div>
+      <div class="fields">
+        <div><label for="start">Start</label><input id="start" type="text" spellcheck="false" aria-describedby="hint">
+          <button class="mark" id="markStart">Set start to playhead</button></div>
+        <div><label for="end">End</label><input id="end" type="text" spellcheck="false" aria-describedby="hint">
+          <button class="mark" id="markEnd">Set end to playhead</button></div>
+      </div>
+      <div class="row"><button id="preview">Play sample</button><small id="hint">Seconds, m:ss or h:mm:ss</small></div>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <footer><button id="cancel">Cancel</button><button id="confirm">Use this voice</button></footer>
+  </div>
+  <p class="muted note">Your recording stays on this computer. Follow progress in your terminal.</p>
+</main>
+<section id="done" hidden tabindex="-1"><h1 id="result"></h1><p>Return to your terminal. You can close this tab.</p></section>
+<script>
+  const el = id => document.getElementById(id);
+  const audio = el('audio'), seek = el('seek'), start = el('start'), end = el('end');
+  const duration = Math.floor(Number(el('editor').dataset.duration) * 1000) / 1000;
+  let stopAt = null, frame = 0, pending = false;
+  const pad = n => String(n).padStart(2, '0');
+  function time(t) {
+    const ms = Math.round(t * 1000), s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+    const fraction = ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '';
+    return (m >= 60 ? Math.floor(m / 60) + ':' + pad(m % 60) : m) + ':' + pad(s % 60) + fraction;
+  }
+  function parse(text) {
+    text = text.trim();
+    if (!/^(?:\d+:){0,2}\d+(?:\.\d{1,3})?$/.test(text)) return NaN;
+    const parts = text.split(':').map(Number);
+    if (parts.slice(1).some(n => n >= 60)) return NaN;
+    return parts.reduce((t, n) => t * 60 + n, 0);
+  }
+  function error(message) {
+    el('error').textContent = message;
+    el('error').hidden = !message;
+  }
+  function validate() {
+    const a = parse(start.value), b = parse(end.value);
+    const n = Math.round((b - a) * 1000) / 1000;
+    const valid = a >= 0 && b <= duration && n >= 2 && n <= 120;
+    el('length').textContent = valid ? n + ' s' : 'Check times';
+    el('band').hidden = !valid;
+    el('band').style.left = 100 * a / duration + '%';
+    el('band').style.width = 100 * n / duration + '%';
+    el('preview').disabled = el('confirm').disabled = pending || !valid;
+    error(valid ? '' : 'Choose 2 to 120 seconds within the recording. For example, try 1:12 to 1:22.');
+    return valid;
+  }
+  function position() {
+    seek.value = audio.currentTime;
+    el('now').textContent = time(Math.floor(audio.currentTime * 10) / 10);
+    seek.setAttribute('aria-valuetext', time(audio.currentTime));
+  }
+  function controls() {
+    el('play').textContent = audio.paused ? 'Play' : 'Pause';
+    el('preview').textContent = stopAt !== null && !audio.paused ? 'Stop sample' : 'Play sample';
+  }
+  function stop() {
+    stopAt = null;
+    cancelAnimationFrame(frame);
+    audio.pause();
+    controls();
+  }
+  function checkEnd() {
+    if (stopAt === null) return;
+    if (audio.currentTime >= stopAt) {
+      audio.currentTime = stopAt;
+      stop();
+    } else frame = requestAnimationFrame(checkEnd);
+  }
+  async function play(until = null) {
+    stopAt = until;
+    try {
+      await audio.play();
+      if (stopAt !== null) frame = requestAnimationFrame(checkEnd);
+    } catch {
+      stop();
+      error('Playback failed. Try a different browser or enter the times directly.');
+    }
+  }
+  function jump(t) {
+    stopAt = null;
+    audio.currentTime = Math.max(0, Math.min(duration, t));
+    position();
+    controls();
+  }
+  function select(t) {
+    stop();
+    const a = Math.min(t, Math.max(0, duration - 10));
+    start.value = time(a);
+    end.value = time(Math.min(duration, a + 10));
+    validate();
+  }
+  async function submit(cancel) {
+    if (pending || (!cancel && !validate())) return;
+    stop();
+    pending = true;
+    el('confirm').disabled = el('cancel').disabled = true;
+    try {
+      const data = cancel ? {cancel: true} : {start: parse(start.value), end: parse(end.value)};
+      const response = await fetch('select', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+      if (!response.ok) throw Error();
+      el('editor').hidden = true;
+      el('result').textContent = cancel ? 'Selection cancelled' : 'Voice selected';
+      el('done').hidden = false;
+      el('done').focus();
+    } catch {
+      pending = false;
+      el('cancel').disabled = false;
+      validate();
+      error('Could not send the selection. Check that the command is still running in your terminal.');
+    }
+  }
+  seek.max = duration;
+  el('total').textContent = time(duration);
+  audio.ontimeupdate = position;
+  audio.onplay = controls;
+  audio.onpause = controls;
+  audio.onended = stop;
+  audio.onerror = () => error('This browser cannot preview the audio. You can still enter times directly.');
+  seek.oninput = () => jump(Number(seek.value));
+  el('play').onclick = () => audio.paused ? play() : stop();
+  el('back').onclick = () => jump(audio.currentTime - 10);
+  el('forward').onclick = () => jump(audio.currentTime + 10);
+  el('next').onclick = () => select(audio.currentTime);
+  el('markStart').onclick = () => { stop(); start.value = time(audio.currentTime); validate(); };
+  el('markEnd').onclick = () => { stop(); end.value = time(audio.currentTime); validate(); };
+  start.oninput = end.oninput = () => { stop(); validate(); };
+  el('preview').onclick = () => {
+    if (stopAt !== null) return stop();
+    stop();
+    jump(parse(start.value));
+    play(parse(end.value));
+  };
+  el('confirm').onclick = () => submit(false);
+  el('cancel').onclick = () => submit(true);
+  select(0);
+</script>
+</html>
